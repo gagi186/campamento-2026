@@ -67,7 +67,7 @@ h3{margin:18px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:
 .prow .nm{flex:1;min-width:0}
 .prow .nm b{display:block;font-weight:600;overflow-wrap:anywhere}
 .prow.on .nm b{color:var(--muted)}
-.prow .nm small{color:var(--muted);font-size:.8rem}
+.prow .nm small{display:block;color:var(--muted);font-size:.8rem}
 .prow .nm small i{color:var(--brand);font-style:normal;font-weight:600}
 .tk{font-variant-numeric:tabular-nums}
 .qty{flex:0 0 auto;text-align:right}
@@ -76,6 +76,13 @@ h3{margin:18px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:
 .qty small{color:var(--muted);font-size:.78rem;white-space:nowrap}
 .del{background:none;border:0;padding:0;margin-left:8px;color:var(--muted);font-size:.78rem;text-decoration:underline;cursor:pointer}
 .del.ask{color:#b3261e;font-weight:700}
+.ops{display:flex;gap:16px;margin-top:3px}
+.ops .del{margin-left:0}
+.edt{background:none;border:0;padding:0;color:var(--brand);font-size:.78rem;font-weight:600;text-decoration:underline;cursor:pointer}
+.prow.edit{display:block;background:var(--now);box-shadow:inset 4px 0 0 var(--now-line)}
+.prow.edit .lblf{display:block;margin-bottom:2px}
+.prow.edit .formrow{margin-top:6px}
+.prow.edit .actions{margin-top:10px}
 .formrow{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
 .formrow input{flex:1 1 140px;min-width:0;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .formrow input.tkin{flex:0 1 130px}
@@ -194,7 +201,7 @@ function cambiar(id, patch){
 const num = k => { const m = String(k||'').match(/(\d+)\s*$/); return m ? +m[1] : 0; };
 
 // ── pantalla ──
-let filtro = 'pend', q = '', cant = 1, pide = null, pideT = null;
+let filtro = 'pend', q = '', cant = 1, pide = null, pideT = null, ed = null;
 $('ttlSub').textContent = (D.fecha ? D.fecha + ' · ' : '') + money(PRECIO) + ' por orden';
 function render(){
   const all = todas();
@@ -204,6 +211,7 @@ function render(){
   $('hBar').style.width = (all.length ? Math.round(listas / all.length * 100) : 0) + '%';
   $('hSub').textContent = all.length ? (listas + ' de ' + all.length + ' pedidos listos' + (pend ? ' · faltan ' + (ord - ent) + ' órdenes' : ' · ¡todo entregado!')) : 'Todavía no hay órdenes.';
   $('cPend').textContent = pend; $('cList').textContent = listas; $('cTodas').textContent = all.length;
+  if (ed && document.getElementById('edBox')) return;   // no borrar lo que se está editando
   const nq = norm(q);
   const vis = all.filter(o => (filtro === 'todas' || (filtro === 'listas' ? o.l : !o.l)) && (!nq || norm(o.c + ' ' + o.k).includes(nq)));
   vis.sort((a, b)=>{
@@ -219,10 +227,29 @@ function render(){
     return;
   }
   $('lista').innerHTML = '<div class="list">' + vis.map(o=>{
+    if (ed && ed.id === o.id) return `<div class="prow edit" id="edBox">
+      <span class="lblf">Editar orden</span>
+      <div class="formrow">
+        <input id="eCli" value="${esc(ed.c)}" placeholder="Nombre del cliente" aria-label="Nombre del cliente">
+        <input id="eTk" class="tkin" value="${esc(ed.k)}" placeholder="Ticket (opc.)" aria-label="Ticket (opcional)">
+      </div>
+      <div class="formrow" style="justify-content:space-between">
+        <span class="lblf" style="margin:0">Órdenes</span>
+        <div class="stepper">
+          <button type="button" data-ed="menos" aria-label="Una orden menos">−</button>
+          <output id="eCant">${ed.n}</output>
+          <button type="button" data-ed="mas" aria-label="Una orden más">+</button>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" data-ed="guardar" id="eSave">Guardar · ${money(ed.n * PRECIO)}</button>
+        <button type="button" class="sec" data-ed="cancelar">Cancelar</button>
+      </div>
+    </div>`;
     const hora = o.l ? new Date(o.l).toLocaleTimeString('es-MX', {hour:'numeric', minute:'2-digit'}) : '';
     return `<div class="prow${o.l ? ' on' : ''}">
       <button class="box" data-id="${esc(o.id)}" aria-pressed="${o.l ? 'true' : 'false'}" aria-label="${o.l ? 'Regresar a pendiente' : 'Marcar lista'}: ${esc(o.c)}">${CHECK}</button>
-      <div class="nm"><b>${esc(o.c)}</b><small>${o.k ? '<span class="tk">#' + esc(o.k) + '</span> · ' : ''}${o.l ? '<i>Lista ' + esc(hora) + '</i>' : 'Pendiente'}<button class="del${pide === o.id ? ' ask' : ''}" data-del="${esc(o.id)}">${pide === o.id ? '¿Quitar? toca otra vez' : 'Quitar'}</button></small></div>
+      <div class="nm"><b>${esc(o.c)}</b><small>${o.k ? '<span class="tk">#' + esc(o.k) + '</span> · ' : ''}${o.l ? '<i>Lista ' + esc(hora) + '</i>' : 'Pendiente'}</small><span class="ops"><button class="edt" data-edit="${esc(o.id)}">Editar</button><button class="del${pide === o.id ? ' ask' : ''}" data-del="${esc(o.id)}">${pide === o.id ? '¿Quitar? toca otra vez' : 'Quitar'}</button></span></div>
       <div class="qty"><b>${o.n}</b><small>${o.n === 1 ? 'orden' : 'órdenes'} · ${money(o.n * PRECIO)}</small></div>
     </div>`;
   }).join('') + '</div>';
@@ -230,6 +257,27 @@ function render(){
 $('lista').addEventListener('click', e=>{
   const b = e.target.closest('.box');
   if (b){ const o = todas().find(x => x.id === b.dataset.id); if (o){ cambiar(o.id, { l: o.l ? 0 : Date.now() }); toast(o.l ? o.c + ' regresó a pendientes' : o.c + ' lista ✓'); } return; }
+  const eb = e.target.closest('[data-edit]');
+  if (eb){
+    const o = todas().find(x => x.id === eb.dataset.edit); if (!o) return;
+    ed = null; render(); ed = { id: o.id, c: o.c, k: o.k, n: o.n }; pide = null;
+    $('lista').innerHTML = ''; render();
+    const box = $('edBox'); if (box){ box.scrollIntoView({ block: 'center', behavior: 'smooth' }); $('eCli').focus(); }
+    return;
+  }
+  const ea = e.target.closest('[data-ed]');
+  if (ea && ed){
+    const a = ea.dataset.ed;
+    ed.c = $('eCli').value; ed.k = $('eTk').value;
+    if (a === 'menos' || a === 'mas'){
+      ed.n = Math.max(1, Math.min(50, ed.n + (a === 'mas' ? 1 : -1)));
+      $('eCant').textContent = ed.n; $('eSave').textContent = 'Guardar · ' + money(ed.n * PRECIO); return;
+    }
+    const x = ed; ed = null;
+    if (a === 'guardar'){ cambiar(x.id, { c: x.c.trim() || 'Sin nombre', k: x.k.trim(), n: x.n }); toast('Orden de ' + (x.c.trim() || 'Sin nombre') + ' actualizada'); }
+    else render();
+    return;
+  }
   const d = e.target.closest('.del');
   if (d){
     const id = d.dataset.del;
