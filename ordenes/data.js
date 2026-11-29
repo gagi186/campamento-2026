@@ -2,12 +2,18 @@
 // cambia la versión de CACHE en sw.js (por ejemplo v2) para que los teléfonos bajen la nueva.
 window.DATA = {
   titulo: 'Órdenes de comida',
-  fecha: '25/11/2026',
+  fecha: '25/11 y 29/11/2026',
   precio: 90,
   // Canal de sincronización entre celulares (ntfy.sh). Cambia el topic para empezar una lista nueva.
   sync: { server: 'https://ntfy.sh', topic: 'ordenes-comida-9b38fa9212832bc3' },
   // [ticket, cliente, órdenes]
   ordenes: [
+    // 29/11/2026
+    ['1-0452', 'Benito', 1],
+    ['1-0451', 'Jaaziel', 6],
+    ['1-0450', 'Ruben', 2],
+    ['1-0449', 'Israel', 4],
+    // 25/11/2026
     ['2-1504', 'Jael', 2],
     ['2-1503', 'Adrian', 3],
     ['2-1502', 'Pastor Raul', 2],
