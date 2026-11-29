@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Órdenes de comida</title>
+<meta name="description" content="Relación de órdenes de comida: marca las que ya están listas, agrega nuevas y todos los celulares se sincronizan.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1f5d3f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Órdenes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<style>
+:root{
+  --bg:#f6f3ec; --card:#ffffff; --ink:#1d2a22; --muted:#5d6b62; --line:#e3ddd0;
+  --brand:#1f5d3f; --brand-ink:#ffffff; --accent:#d9822b; --soft:#e8f0ea; --soft2:#fbefe2;
+  --now:#fff4d6; --now-line:#e8b641;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#121814; --card:#1b231e; --ink:#e8ede9; --muted:#9db0a4; --line:#2c3830;
+    --brand:#3f9b6c; --brand-ink:#0d1510; --accent:#f0a456; --soft:#22352a; --soft2:#3a2a1a;
+    --now:#3a3218; --now-line:#c99a2e;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--brand);color:var(--brand-ink);padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;display:flex;align-items:center;gap:10px}
+header h1{font-size:1.05rem;margin:0;flex:1;line-height:1.2}
+header h1 small{display:block;font-weight:400;opacity:.85;font-size:.78rem}
+.iconbtn{background:rgba(255,255,255,.16);border:0;border-radius:999px;width:40px;height:40px;display:grid;place-items:center;cursor:pointer;color:inherit}
+.iconbtn svg{width:20px;height:20px}
+main{max-width:760px;margin:0 auto;padding:14px 16px calc(40px + env(safe-area-inset-bottom))}
+h3{margin:18px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-size:.78rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:12px}
+.meta{color:var(--muted);font-size:.88rem;margin-top:2px}
+.empty{text-align:center;color:var(--muted);padding:30px 10px}
+.hero{background:linear-gradient(135deg,var(--brand),#2f7a55);color:#fff;border-radius:16px;padding:16px;margin-bottom:14px}
+.hero .lbl{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;opacity:.85}
+.hero .big{font-size:1.6rem;font-weight:700;margin:2px 0;font-variant-numeric:tabular-nums}
+.hero .row{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;font-size:.92rem}
+.hero .row b{font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:999px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;width:0;background:#fff;border-radius:999px;transition:width .3s}
+.hero .sub{opacity:.9;font-size:.85rem;margin-top:6px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stats button{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center;cursor:pointer}
+.stats button.sel{border:2px solid var(--brand)}
+.stats button.warn.sel{border-color:var(--accent)}
+.stats b{display:block;font-size:1.35rem;color:var(--brand);font-variant-numeric:tabular-nums}
+.stats span{font-size:.74rem;color:var(--muted)}
+.stats .warn b{color:var(--accent)}
+.search{display:flex;gap:8px;margin-bottom:12px}
+.search input{flex:1;min-width:0;font:inherit;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.prow{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:11px 12px}
+.prow:last-child{border-bottom:0}
+.prow .box{flex:0 0 auto;width:34px;height:34px;border-radius:9px;border:2px solid var(--line);display:grid;place-items:center;background:none;cursor:pointer;padding:0}
+.prow .box svg{width:20px;height:20px;display:none}
+.prow.on{background:var(--soft)}
+.prow.on .box{background:var(--brand);border-color:var(--brand);color:#fff}
+.prow.on .box svg{display:block}
+.prow .nm{flex:1;min-width:0}
+.prow .nm b{display:block;font-weight:600;overflow-wrap:anywhere}
+.prow.on .nm b{color:var(--muted)}
+.prow .nm small{color:var(--muted);font-size:.8rem}
+.prow .nm small i{color:var(--brand);font-style:normal;font-weight:600}
+.tk{font-variant-numeric:tabular-nums}
+.qty{flex:0 0 auto;text-align:right}
+.qty b{display:block;font-size:1.25rem;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1.1}
+.prow.on .qty b{color:var(--muted)}
+.qty small{color:var(--muted);font-size:.78rem;white-space:nowrap}
+.del{background:none;border:0;padding:0;margin-left:8px;color:var(--muted);font-size:.78rem;text-decoration:underline;cursor:pointer}
+.del.ask{color:#b3261e;font-weight:700}
+.formrow{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
+.formrow input{flex:1 1 140px;min-width:0;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.formrow input.tkin{flex:0 1 130px}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:1.3rem;cursor:pointer}
+.stepper output{min-width:40px;text-align:center;font:700 1.3rem system-ui;font-variant-numeric:tabular-nums}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.actions button{flex:1 1 150px;border:0;border-radius:12px;padding:12px;font-weight:600;cursor:pointer;background:var(--brand);color:var(--brand-ink)}
+.actions button.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.lblf{font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
+.install{display:none;margin-bottom:12px}
+.install.show{display:flex;align-items:center;gap:10px}
+.install p{margin:0;flex:1;font-size:.9rem}
+.install button{border:0;background:var(--accent);color:#fff;border-radius:10px;padding:8px 12px;font-weight:600;cursor:pointer}
+#syncSt{margin:-4px 0 10px;font-size:.82rem}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:.9rem;z-index:20;max-width:90%;text-align:center}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="ttl">Órdenes de comida<small id="ttlSub"></small></h1>
+  <button class="iconbtn" id="btnShare" aria-label="Compartir link">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
+  </button>
+</header>
+
+<main id="app">
+  <div class="card install" id="installCard"><p>Instálala en tu celular para abrirla como app.</p><button id="btnInstall">Instalar</button></div>
+
+  <section class="hero" aria-label="Resumen">
+    <div class="lbl">Total vendido</div>
+    <div class="big" id="hVend">$0</div>
+    <div class="row"><span><b id="hPed">0</b> pedidos</span><span><b id="hOrd">0</b> órdenes</span><span><b id="hEnt">0</b> órdenes entregadas</span></div>
+    <div class="bar"><i id="hBar"></i></div>
+    <div class="sub" id="hSub"></div>
+  </section>
+
+  <div class="stats" id="stats">
+    <button class="warn sel" data-f="pend"><b id="cPend">0</b><span>Pendientes</span></button>
+    <button data-f="listas"><b id="cList">0</b><span>Listas</span></button>
+    <button data-f="todas"><b id="cTodas">0</b><span>Todas</span></button>
+  </div>
+  <p class="meta" id="syncSt">⏳ Conectando…</p>
+
+  <div class="search"><input type="search" id="q" placeholder="Buscar nombre o ticket" autocomplete="off"></div>
+
+  <div id="lista"></div>
+
+  <h3>Agregar orden</h3>
+  <form class="card" id="form" autocomplete="off">
+    <div class="formrow">
+      <input id="fCli" placeholder="Nombre del cliente" aria-label="Nombre del cliente">
+      <input id="fTk" class="tkin" placeholder="Ticket (opc.)" aria-label="Ticket (opcional)">
+    </div>
+    <div class="formrow" style="justify-content:space-between">
+      <span class="lblf">Órdenes</span>
+      <div class="stepper">
+        <button type="button" id="fMenos" aria-label="Una orden menos">−</button>
+        <output id="fCant">1</output>
+        <button type="button" id="fMas" aria-label="Una orden más">+</button>
+      </div>
+    </div>
+    <div class="actions"><button type="submit" id="fAdd">Agregar · $90</button></div>
+  </form>
+
+  <h3>Compartir</h3>
+  <div class="card">
+    <div class="meta" style="margin:0 0 8px">Manda este link a quien vaya a entregar o cobrar. Con internet, todos los celulares ven lo mismo en segundos.</div>
+    <div class="formrow" style="margin:0"><input id="linkTxt" readonly aria-label="Link de la app"></div>
+    <div class="actions">
+      <button type="button" id="btnCopy">Copiar link</button>
+      <button type="button" class="sec" id="btnWa">Mandar por WhatsApp</button>
+    </div>
+  </div>
+</main>
+<div class="toast" id="toast" hidden></div>
+
+<script src="data.js"></script>
+<script>
+(function(){
+'use strict';
+const D = window.DATA;
+const PRECIO = D.precio || 90;
+const SYNC = D.sync || null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+const money = n => '$' + Number(n||0).toLocaleString('es-MX', {maximumFractionDigits:2});
+const NS = 'oc.' + (SYNC ? SYNC.topic.slice(-6) : 'local') + '.';
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(NS+k); return v == null ? d : v; } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(NS+k, v); } catch(e){} }
+};
+const jget = (k, d) => { try { return JSON.parse(store.get(k, '')) || d; } catch(e){ return d; } };
+const jset = (k, v) => store.set(k, JSON.stringify(v));
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>';
+const DEV = (()=>{ let d = store.get('dev',''); if (!d){ d = Math.random().toString(36).slice(2,10); store.set('dev', d); } return d; })();
+
+// ── datos: base de data.js + cambios (locales o de otros celulares) ──
+// cambio = {c: cliente, k: ticket, n: órdenes, l: hora en que quedó lista (0 = pendiente), x: 1 si se quitó, t: hora del cambio}
+const BASE = {};
+D.ordenes.forEach(([k, c, n])=>{ BASE['s' + k.replace(/[^0-9A-Za-z]/g,'')] = { c, k, n, l: 0, x: 0, t: 0 }; });
+let K = jget('k', {});
+function todas(){
+  const ids = new Set(Object.keys(BASE).concat(Object.keys(K)));
+  const out = [];
+  ids.forEach(id=>{ const r = K[id] || BASE[id]; if (r && !r.x) out.push({ id, ...r }); });
+  return out;
+}
+function cambiar(id, patch){
+  const cur = K[id] || BASE[id] || {};
+  K[id] = { c: cur.c || 'Sin nombre', k: cur.k || '', n: cur.n || 1, l: cur.l || 0, x: cur.x || 0, ...patch, t: Date.now() };
+  jset('k', K); render(); publishSoon();
+}
+const num = k => { const m = String(k||'').match(/(\d+)\s*$/); return m ? +m[1] : 0; };
+
+// ── pantalla ──
+let filtro = 'pend', q = '', cant = 1, pide = null, pideT = null;
+$('ttlSub').textContent = (D.fecha ? D.fecha + ' · ' : '') + money(PRECIO) + ' por orden';
+function render(){
+  const all = todas();
+  let ord = 0, ent = 0, vend = 0, pend = 0, listas = 0;
+  all.forEach(o=>{ ord += o.n; vend += o.n * PRECIO; if (o.l){ listas++; ent += o.n; } else pend++; });
+  $('hVend').textContent = money(vend); $('hPed').textContent = all.length; $('hOrd').textContent = ord; $('hEnt').textContent = ent;
+  $('hBar').style.width = (all.length ? Math.round(listas / all.length * 100) : 0) + '%';
+  $('hSub').textContent = all.length ? (listas + ' de ' + all.length + ' pedidos listos' + (pend ? ' · faltan ' + (ord - ent) + ' órdenes' : ' · ¡todo entregado!')) : 'Todavía no hay órdenes.';
+  $('cPend').textContent = pend; $('cList').textContent = listas; $('cTodas').textContent = all.length;
+  const nq = norm(q);
+  const vis = all.filter(o => (filtro === 'todas' || (filtro === 'listas' ? o.l : !o.l)) && (!nq || norm(o.c + ' ' + o.k).includes(nq)));
+  vis.sort((a, b)=>{
+    if (filtro === 'listas') return b.l - a.l;
+    if (!a.l !== !b.l) return a.l ? 1 : -1;
+    const na = num(a.k), nb = num(b.k);
+    if (na && nb) return na - nb;
+    if (na !== nb) return na ? -1 : 1;
+    return a.t - b.t;
+  });
+  if (!vis.length){
+    $('lista').innerHTML = `<div class="list"><div class="empty">${q ? 'Nadie coincide con «' + esc(q) + '».' : filtro === 'pend' ? (all.length ? '¡Todas las órdenes están listas!' : 'Todavía no hay órdenes. Agrega la primera abajo.') : 'Ninguna orden marcada como lista todavía.'}</div></div>`;
+    return;
+  }
+  $('lista').innerHTML = '<div class="list">' + vis.map(o=>{
+    const hora = o.l ? new Date(o.l).toLocaleTimeString('es-MX', {hour:'numeric', minute:'2-digit'}) : '';
+    return `<div class="prow${o.l ? ' on' : ''}">
+      <button class="box" data-id="${esc(o.id)}" aria-pressed="${o.l ? 'true' : 'false'}" aria-label="${o.l ? 'Regresar a pendiente' : 'Marcar lista'}: ${esc(o.c)}">${CHECK}</button>
+      <div class="nm"><b>${esc(o.c)}</b><small>${o.k ? '<span class="tk">#' + esc(o.k) + '</span> · ' : ''}${o.l ? '<i>Lista ' + esc(hora) + '</i>' : 'Pendiente'}<button class="del${pide === o.id ? ' ask' : ''}" data-del="${esc(o.id)}">${pide === o.id ? '¿Quitar? toca otra vez' : 'Quitar'}</button></small></div>
+      <div class="qty"><b>${o.n}</b><small>${o.n === 1 ? 'orden' : 'órdenes'} · ${money(o.n * PRECIO)}</small></div>
+    </div>`;
+  }).join('') + '</div>';
+}
+$('lista').addEventListener('click', e=>{
+  const b = e.target.closest('.box');
+  if (b){ const o = todas().find(x => x.id === b.dataset.id); if (o){ cambiar(o.id, { l: o.l ? 0 : Date.now() }); toast(o.l ? o.c + ' regresó a pendientes' : o.c + ' lista ✓'); } return; }
+  const d = e.target.closest('.del');
+  if (d){
+    const id = d.dataset.del;
+    if (pide !== id){ pide = id; clearTimeout(pideT); pideT = setTimeout(()=>{ pide = null; render(); }, 4000); render(); return; }
+    pide = null; const o = todas().find(x => x.id === id); cambiar(id, { x: 1 }); toast('Se quitó ' + (o ? o.c : 'la orden'));
+  }
+});
+$('stats').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if (!b) return;
+  filtro = b.dataset.f; [...$('stats').children].forEach(x => x.classList.toggle('sel', x === b)); render();
+});
+$('q').addEventListener('input', e=>{ q = e.target.value; render(); });
+function pintaCant(){ $('fCant').textContent = cant; $('fAdd').textContent = 'Agregar · ' + money(cant * PRECIO); }
+$('fMenos').onclick = ()=>{ if (cant > 1){ cant--; pintaCant(); } };
+$('fMas').onclick = ()=>{ if (cant < 50){ cant++; pintaCant(); } };
+$('form').addEventListener('submit', e=>{
+  e.preventDefault();
+  const c = $('fCli').value.trim() || 'Sin nombre', k = $('fTk').value.trim();
+  const id = 'n' + Date.now().toString(36) + DEV.slice(0, 3);
+  cambiar(id, { c, k, n: cant, l: 0, x: 0 });
+  $('fCli').value = ''; $('fTk').value = ''; cant = 1; pintaCant();
+  toast('Orden de ' + c + ' agregada');
+});
+
+let toastT = null;
+function toast(t){ const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(()=>{ el.hidden = true; }, 2200); }
+
+// ── compartir ──
+const LINK = location.href.split('#')[0].replace(/index\.html$/, '');
+$('linkTxt').value = LINK;
+function copiar(){
+  const sel = ()=>{ $('linkTxt').focus(); $('linkTxt').select(); toast('Selecciona y copia el link'); };
+  try { navigator.clipboard.writeText(LINK).then(()=>toast('Link copiado'), sel); } catch(e){ sel(); }
+}
+$('btnCopy').onclick = copiar;
+$('btnWa').onclick = ()=>{ location.href = 'https://wa.me/?text=' + encodeURIComponent(D.titulo + ' ' + (D.fecha || '') + ': ' + LINK); };
+$('btnShare').onclick = ()=>{
+  if (navigator.share) navigator.share({ title: D.titulo, text: D.titulo + ' ' + (D.fecha || ''), url: LINK }).catch(()=>{});
+  else copiar();
+};
+
+// ── sincronización entre celulares (ntfy) ──
+// Cada celular manda todos los cambios que conoce; gana el cambio más reciente de cada orden.
+let syncSt = { ok: null, at: 0 }, pubT = null, pulling = false;
+const devs = jget('devs', {});
+function publishSoon(){ if (!SYNC) return; store.set('dirty', '1'); clearTimeout(pubT); pubT = setTimeout(publish, 1500); }
+async function publish(){
+  if (!SYNC) return;
+  const items = Object.entries(K).map(([id, r]) => [id, r.c, r.k, r.n, r.l, r.x, r.t]);
+  if (!items.length){ store.set('dirty', ''); return; }
+  const chunks = []; let cur = [], size = 0;
+  items.forEach(it=>{ const s = JSON.stringify(it).length + 1; if (size + s > 3200 && cur.length){ chunks.push(cur); cur = []; size = 0; } cur.push(it); size += s; });
+  if (cur.length) chunks.push(cur);
+  try {
+    for (const r of chunks){
+      const res = await fetch(`${SYNC.server}/${SYNC.topic}`, { method: 'POST', body: JSON.stringify({ v: 1, d: DEV, r }) });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+    }
+    store.set('dirty', ''); store.set('pubAt', String(Date.now())); syncSt.ok = true; syncSt.at = Date.now();
+  } catch(e){ syncSt.ok = false; }
+  syncLine();
+}
+async function pull(){
+  if (!SYNC || pulling) return; pulling = true;
+  try {
+    const since = store.get('since', '') || '12h';
+    const res = await fetch(`${SYNC.server}/${SYNC.topic}/json?poll=1&since=${encodeURIComponent(since)}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const lines = (await res.text()).split('\n').filter(Boolean);
+    let changed = false, last = '';
+    lines.forEach(l=>{
+      let ev; try { ev = JSON.parse(l); } catch(e){ return; }
+      if (ev.event !== 'message') return; last = ev.id;
+      let m; try { m = JSON.parse(ev.message); } catch(e){ return; }
+      if (!m || !m.d || !Array.isArray(m.r) || m.d === DEV) return;
+      devs[m.d] = ev.time * 1000;
+      m.r.forEach(a=>{
+        if (!Array.isArray(a) || typeof a[0] !== 'string') return;
+        const [id, c, k, n, l, x, t] = a;
+        if (!(t > 0) || (K[id] && K[id].t >= t)) return;
+        K[id] = { c: String(c || 'Sin nombre').slice(0, 80), k: String(k || '').slice(0, 30), n: Math.max(1, Math.min(99, +n || 1)), l: +l || 0, x: x ? 1 : 0, t: +t };
+        changed = true;
+      });
+    });
+    if (last) store.set('since', last);
+    jset('devs', devs);
+    if (changed){ jset('k', K); render(); }
+    syncSt.ok = true; syncSt.at = Date.now();
+    // vuelve a mandar lo pendiente, y cada 10 min refresca la lista en el servidor para quien entre después
+    if (store.get('dirty', '') || (Object.keys(K).length && Date.now() - (+store.get('pubAt', '0')) > 600000)) publish();
+  } catch(e){ syncSt.ok = false; }
+  pulling = false; syncLine();
+}
+function syncLine(){
+  const el = $('syncSt'); if (!SYNC){ el.hidden = true; return; }
+  const n = Object.entries(devs).filter(([d, t]) => d !== DEV && Date.now() - t < 15 * 60000).length;
+  const ago = syncSt.at ? Math.max(0, Math.round((Date.now() - syncSt.at) / 1000)) : null;
+  el.textContent = syncSt.ok === false
+    ? '⚪ Sin internet: tus marcas se guardan y se enviarán al volver la señal.'
+    : syncSt.ok ? `🟢 Sincronizado${ago != null ? (ago < 5 ? ' ahora' : ' hace ' + (ago < 60 ? ago + ' s' : Math.round(ago / 60) + ' min')) : ''} · ${n + 1} celular${n ? 'es' : ''} conectado${n ? 's' : ''}`
+    : '⏳ Conectando…';
+}
+if (SYNC){
+  setInterval(()=>{ if (document.visibilityState === 'visible') pull(); }, 8000);
+  setInterval(syncLine, 5000);
+  document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState === 'visible') pull(); });
+  window.addEventListener('online', ()=>{ publish(); pull(); });
+  setTimeout(pull, 500);
+}
+
+// ── instalación / offline ──
+let deferred = null;
+window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); deferred = e; $('installCard').classList.add('show'); });
+$('btnInstall').onclick = ()=>{ if (deferred){ deferred.prompt(); deferred = null; $('installCard').classList.remove('show'); } };
+if ('serviceWorker' in navigator) window.addEventListener('load', ()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+
+pintaCant(); render(); syncLine();
+})();
+</script>
+</body>
+</html>

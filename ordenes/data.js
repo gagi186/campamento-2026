@@ -1,0 +1,31 @@
+// Datos de la relación de órdenes. Después de editar este archivo,
+// cambia la versión de CACHE en sw.js (por ejemplo v2) para que los teléfonos bajen la nueva.
+window.DATA = {
+  titulo: 'Órdenes de comida',
+  fecha: '25/11/2026',
+  precio: 90,
+  // Canal de sincronización entre celulares (ntfy.sh). Cambia el topic para empezar una lista nueva.
+  sync: { server: 'https://ntfy.sh', topic: 'ordenes-comida-9b38fa9212832bc3' },
+  // [ticket, cliente, órdenes]
+  ordenes: [
+    ['2-1504', 'Jael', 2],
+    ['2-1503', 'Adrian', 3],
+    ['2-1502', 'Pastor Raul', 2],
+    ['2-1501', 'Berni', 4],
+    ['2-1500', 'Gerardo Falcon', 4],
+    ['2-1499', 'Emmanuel', 3],
+    ['2-1498', 'Caled', 3],
+    ['2-1497', 'Candy', 5],
+    ['2-1496', 'Pedro Ortega', 4],
+    ['2-1495', 'Laura R', 2],
+    ['2-1494', 'Alejandro', 4],
+    ['2-1493', 'Emilio', 4],
+    ['2-1492', 'Maru M', 3],
+    ['2-1491', 'Marisol', 2],
+    ['2-1490', 'Hefzi', 3],
+    ['2-1489', 'Maru Perez', 3],
+    ['2-1488', 'Carmen', 1],
+    ['2-1487', 'Sin nombre', 1],
+    ['2-1486', 'Martin', 3]
+  ]
+};
