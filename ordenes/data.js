@@ -9,6 +9,7 @@ window.DATA = {
   // [ticket, cliente, órdenes, fecha del pedido 'AAAA-MM-DD HH:MM' (la hora es opcional)]
   ordenes: [
     // 29/11/2026
+    ['1-0453', 'Mario Montaño', 3, '2026-11-29 12:23'],
     ['1-0452', 'Benito', 1, '2026-11-29 11:32'],
     ['1-0451', 'Jaaziel', 6, '2026-11-29 10:36'],
     ['1-0450', 'Ruben', 2, '2026-11-29 10:34'],
