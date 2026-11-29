@@ -59,9 +59,9 @@ h3{margin:18px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:
 .search input{flex:1;min-width:0;font:inherit;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .prow{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:11px 12px}
 .prow:last-child{border-bottom:0}
-.prow .box{flex:0 0 auto;width:34px;height:34px;border-radius:9px;border:2px solid var(--line);display:grid;place-items:center;background:none;cursor:pointer;padding:0}
-.prow .box svg{width:20px;height:20px;display:none}
-.prow.on{background:var(--soft)}
+.prow .box{flex:0 0 auto;width:28px;height:28px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center}
+.prow .box svg{width:18px;height:18px;display:none}
+
 .prow.on .box{background:var(--brand);border-color:var(--brand);color:#fff}
 .prow.on .box svg{display:block}
 .prow .nm{flex:1;min-width:0}
@@ -75,6 +75,15 @@ h3{margin:18px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:
 .prow.on .qty b{color:var(--muted)}
 .qty small{color:var(--muted);font-size:.78rem;white-space:nowrap}
 .del{background:none;border:0;padding:0;margin-left:8px;color:var(--muted);font-size:.78rem;text-decoration:underline;cursor:pointer}
+.sw{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.sw:last-child{border-bottom:0}
+.sw .bg{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 18px;font-weight:700;font-size:.9rem;color:#fff}
+.sw .bg span{opacity:0}
+.sw.r .bg{background:var(--brand)} .sw.r .bg span:first-child{opacity:1}
+.sw.l .bg{background:#b3261e} .sw.l .bg span:last-child{opacity:1}
+.sw .prow{position:relative;background:var(--card);border-bottom:0;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:pointer}
+.sw .prow.anim{transition:transform .2s ease}
+.swhint{font-size:.8rem;color:var(--muted);margin:-4px 0 8px;text-align:center}
 .del.ask{color:#b3261e;font-weight:700}
 .ops{display:flex;gap:16px;margin-top:3px}
 .ops .del{margin-left:0}
@@ -130,6 +139,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 
   <div class="search"><input type="search" id="q" placeholder="Buscar nombre o ticket" autocomplete="off"></div>
 
+  <p class="swhint">Desliza a la derecha → lista · a la izquierda ← quitar marca</p>
   <div id="lista"></div>
 
   <h3>Agregar orden</h3>
@@ -247,16 +257,16 @@ function render(){
       </div>
     </div>`;
     const hora = o.l ? new Date(o.l).toLocaleTimeString('es-MX', {hour:'numeric', minute:'2-digit'}) : '';
-    return `<div class="prow${o.l ? ' on' : ''}">
-      <button class="box" data-id="${esc(o.id)}" aria-pressed="${o.l ? 'true' : 'false'}" aria-label="${o.l ? 'Regresar a pendiente' : 'Marcar lista'}: ${esc(o.c)}">${CHECK}</button>
+    return `<div class="sw"><div class="bg"><span>✓ Lista</span><span>Quitar marca ↩</span></div><div class="prow${o.l ? ' on' : ''}" data-oid="${esc(o.id)}">
+      <span class="box" role="img" aria-label="${o.l ? 'Lista' : 'Pendiente'}">${CHECK}</span>
       <div class="nm"><b>${esc(o.c)}</b><small>${o.k ? '<span class="tk">#' + esc(o.k) + '</span> · ' : ''}${o.l ? '<i>Lista ' + esc(hora) + '</i>' : 'Pendiente'}</small><span class="ops"><button class="edt" data-edit="${esc(o.id)}">Editar</button><button class="del${pide === o.id ? ' ask' : ''}" data-del="${esc(o.id)}">${pide === o.id ? '¿Quitar? toca otra vez' : 'Quitar'}</button></span></div>
       <div class="qty"><b>${o.n}</b><small>${o.n === 1 ? 'orden' : 'órdenes'} · ${money(o.n * PRECIO)}</small></div>
-    </div>`;
+    </div></div>`;
   }).join('') + '</div>';
 }
 $('lista').addEventListener('click', e=>{
-  const b = e.target.closest('.box');
-  if (b){ const o = todas().find(x => x.id === b.dataset.id); if (o){ cambiar(o.id, { l: o.l ? 0 : Date.now() }); toast(o.l ? o.c + ' regresó a pendientes' : o.c + ' lista ✓'); } return; }
+  const b = e.target.closest('.sw .prow');
+  if (b && !e.target.closest('button')){ if (Date.now() - swBlockClick < 400) return; return toast('Desliza → para marcar · ← para quitar'); }
   const eb = e.target.closest('[data-edit]');
   if (eb){
     const o = todas().find(x => x.id === eb.dataset.edit); if (!o) return;
@@ -285,6 +295,41 @@ $('lista').addEventListener('click', e=>{
     pide = null; const o = todas().find(x => x.id === id); cambiar(id, { x: 1 }); toast('Se quitó ' + (o ? o.c : 'la orden'));
   }
 });
+// deslizar: derecha = lista, izquierda = quitar marca (igual que el bus del campamento)
+function marcar(id, on){
+  const o = todas().find(x => x.id === id); if (!o || !!o.l === on) return;
+  cambiar(id, { l: on ? Date.now() : 0 });
+  if (navigator.vibrate) try { navigator.vibrate(15); } catch(e){}
+  toast(on ? o.c + ' lista ✓' : o.c + ' regresó a pendientes');
+}
+let SW = null, swBlockClick = 0;
+const $l = $('lista');
+$l.addEventListener('pointerdown', e=>{
+  const row = e.target.closest('.sw .prow'); if (!row || e.target.closest('button')) return;
+  SW = { row, wrap: row.parentNode, id: row.dataset.oid, x: e.clientX, y: e.clientY, dx: 0, lock: null, pid: e.pointerId };
+  row.classList.remove('anim');
+});
+$l.addEventListener('pointermove', e=>{
+  if (!SW || e.pointerId !== SW.pid) return;
+  const dx = e.clientX - SW.x, dy = e.clientY - SW.y;
+  if (!SW.lock){ if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; SW.lock = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v'; if (SW.lock === 'h') try { SW.row.setPointerCapture(e.pointerId); } catch(_){} }
+  if (SW.lock !== 'h') return;
+  SW.dx = dx; SW.row.style.transform = `translateX(${dx}px)`;
+  SW.wrap.classList.toggle('r', dx > 0); SW.wrap.classList.toggle('l', dx < 0);
+});
+function swEnd(e){
+  if (!SW || (e && e.pointerId !== SW.pid)) return;
+  const { row, wrap, id, dx, lock } = SW; SW = null;
+  if (lock !== 'h') return;
+  swBlockClick = Date.now();
+  const lim = Math.min(90, row.offsetWidth * 0.28);
+  row.classList.add('anim'); row.style.transform = '';
+  setTimeout(()=>{ wrap.classList.remove('r','l'); }, 200);
+  if (dx > lim) setTimeout(()=>marcar(id, true), 180);
+  else if (dx < -lim) setTimeout(()=>marcar(id, false), 180);
+}
+$l.addEventListener('pointerup', swEnd);
+$l.addEventListener('pointercancel', swEnd);
 $('stats').addEventListener('click', e=>{
   const b = e.target.closest('button'); if (!b) return;
   filtro = b.dataset.f; [...$('stats').children].forEach(x => x.classList.toggle('sel', x === b)); render();
