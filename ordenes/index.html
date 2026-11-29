@@ -195,12 +195,22 @@ const DEV = (()=>{ let d = store.get('dev',''); if (!d){ d = Math.random().toStr
 // ── datos: base de data.js + cambios (locales o de otros celulares) ──
 // cambio = {c: cliente, k: ticket, n: órdenes, l: hora en que quedó lista (0 = pendiente), x: 1 si se quitó, t: hora del cambio}
 const BASE = {};
-D.ordenes.forEach(([k, c, n])=>{ BASE['s' + k.replace(/[^0-9A-Za-z]/g,'')] = { c, k, n, l: 0, x: 0, t: 0 }; });
+// fecha del pedido: '2026-11-29 10:36' o solo '2026-11-25'
+function parseF(f){ const m = String(f || '').match(/(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/); return m ? { f: new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)).getTime(), h: !!m[4] } : { f: 0, h: false }; }
+D.ordenes.forEach(([k, c, n, fe])=>{ const p = parseF(fe); BASE['s' + k.replace(/[^0-9A-Za-z]/g,'')] = { c, k, n, l: 0, x: 0, t: 0, f: p.f, fh: p.h }; });
+// las agregadas en la app llevan la hora en su id ('n' + hora en base 36 + 3 letras del celular)
+function fechaDe(id, r){
+  if (BASE[id]) return { f: BASE[id].f, fh: BASE[id].fh };
+  if (id[0] === 'n'){ const v = parseInt(id.slice(1, -3), 36); if (v > 0) return { f: v, fh: true }; }
+  return { f: r.t || 0, fh: true };
+}
+const fmtF = o => { if (!o.f) return ''; const d = new Date(o.f), dm = String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
+  return o.fh ? dm + ' ' + d.toLocaleTimeString('es-MX', {hour:'numeric', minute:'2-digit'}) : dm; };
 let K = jget('k', {});
 function todas(){
   const ids = new Set(Object.keys(BASE).concat(Object.keys(K)));
   const out = [];
-  ids.forEach(id=>{ const r = K[id] || BASE[id]; if (r && !r.x) out.push({ id, ...r }); });
+  ids.forEach(id=>{ const r = K[id] || BASE[id]; if (r && !r.x) out.push({ id, ...r, ...fechaDe(id, r) }); });
   return out;
 }
 function cambiar(id, patch){
@@ -225,11 +235,10 @@ function render(){
   const nq = norm(q);
   const vis = all.filter(o => (filtro === 'todas' || (filtro === 'listas' ? o.l : !o.l)) && (!nq || norm(o.c + ' ' + o.k).includes(nq)));
   vis.sort((a, b)=>{
-    if (filtro === 'listas') return b.l - a.l;
-    if (!a.l !== !b.l) return a.l ? 1 : -1;
+    // por fecha de pedido, el más antiguo primero; mismo día sin hora: por número de ticket
+    if (a.f !== b.f) return a.f - b.f;
     const na = num(a.k), nb = num(b.k);
-    if (na && nb) return na - nb;
-    if (na !== nb) return na ? -1 : 1;
+    if (na !== nb) return na - nb;
     return a.t - b.t;
   });
   if (!vis.length){
@@ -259,7 +268,7 @@ function render(){
     const hora = o.l ? new Date(o.l).toLocaleTimeString('es-MX', {hour:'numeric', minute:'2-digit'}) : '';
     return `<div class="sw"><div class="bg"><span>✓ Lista</span><span>Quitar marca ↩</span></div><div class="prow${o.l ? ' on' : ''}" data-oid="${esc(o.id)}">
       <span class="box" role="img" aria-label="${o.l ? 'Lista' : 'Pendiente'}">${CHECK}</span>
-      <div class="nm"><b>${esc(o.c)}</b><small>${o.k ? '<span class="tk">#' + esc(o.k) + '</span> · ' : ''}${o.l ? '<i>Lista ' + esc(hora) + '</i>' : 'Pendiente'}</small><span class="ops"><button class="edt" data-edit="${esc(o.id)}">Editar</button><button class="del${pide === o.id ? ' ask' : ''}" data-del="${esc(o.id)}">${pide === o.id ? '¿Quitar? toca otra vez' : 'Quitar'}</button></span></div>
+      <div class="nm"><b>${esc(o.c)}</b><small>${o.k ? '<span class="tk">#' + esc(o.k) + '</span> · ' : ''}${o.f ? esc(fmtF(o)) + ' · ' : ''}${o.l ? '<i>Lista ' + esc(hora) + '</i>' : 'Pendiente'}</small><span class="ops"><button class="edt" data-edit="${esc(o.id)}">Editar</button><button class="del${pide === o.id ? ' ask' : ''}" data-del="${esc(o.id)}">${pide === o.id ? '¿Quitar? toca otra vez' : 'Quitar'}</button></span></div>
       <div class="qty"><b>${o.n}</b><small>${o.n === 1 ? 'orden' : 'órdenes'} · ${money(o.n * PRECIO)}</small></div>
     </div></div>`;
   }).join('') + '</div>';
