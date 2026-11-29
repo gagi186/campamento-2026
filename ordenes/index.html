@@ -83,6 +83,12 @@ h3{margin:18px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:
 .sw.l .bg{background:#b3261e} .sw.l .bg span:last-child{opacity:1}
 .sw .prow{position:relative;background:var(--card);border-bottom:0;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:pointer}
 .sw .prow.anim{transition:transform .2s ease}
+.quit{margin-top:4px}
+.quit summary{cursor:pointer;font-weight:600;color:var(--muted)}
+.qrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);margin-top:8px}
+.qrow span{flex:1;min-width:0}
+.qrow small{color:var(--muted)}
+.qrow button{border:0;border-radius:10px;padding:8px 12px;font-weight:600;background:var(--brand);color:var(--brand-ink);cursor:pointer}
 .swhint{font-size:.8rem;color:var(--muted);margin:-4px 0 8px;text-align:center}
 .del.ask{color:#b3261e;font-weight:700}
 .ops{display:flex;gap:16px;margin-top:3px}
@@ -223,6 +229,15 @@ const num = k => { const m = String(k||'').match(/(\d+)\s*$/); return m ? +m[1] 
 // ── pantalla ──
 let filtro = 'pend', q = '', cant = 1, pide = null, pideT = null, ed = null;
 $('ttlSub').textContent = (D.fecha ? D.fecha + ' · ' : '') + money(PRECIO) + ' por orden';
+// órdenes quitadas: se pueden regresar
+function quitadasHTML(){
+  const nq = norm(q);
+  const L = [...new Set(Object.keys(BASE).concat(Object.keys(K)))]
+    .map(id => ({ id, ...(K[id] || BASE[id]) })).filter(o => o.x && (!nq || norm(o.c + ' ' + o.k).includes(nq)));
+  if (!L.length) return '';
+  return `<details class="card quit"${nq ? ' open' : ''}><summary>Quitadas (${L.length})</summary>` + L.map(o =>
+    `<div class="qrow"><span><b>${esc(o.c)}</b> <small>${o.k ? '#' + esc(o.k) + ' · ' : ''}${o.n} ${o.n === 1 ? 'orden' : 'órdenes'}</small></span><button type="button" data-rest="${esc(o.id)}">Regresar</button></div>`).join('') + '</details>';
+}
 function render(){
   const all = todas();
   let ord = 0, ent = 0, vend = 0, pend = 0, listas = 0;
@@ -242,7 +257,7 @@ function render(){
     return a.t - b.t;
   });
   if (!vis.length){
-    $('lista').innerHTML = `<div class="list"><div class="empty">${q ? 'Nadie coincide con «' + esc(q) + '».' : filtro === 'pend' ? (all.length ? '¡Todas las órdenes están listas!' : 'Todavía no hay órdenes. Agrega la primera abajo.') : 'Ninguna orden marcada como lista todavía.'}</div></div>`;
+    $('lista').innerHTML = `<div class="list"><div class="empty">${q ? 'Nadie coincide con «' + esc(q) + '».' : filtro === 'pend' ? (all.length ? '¡Todas las órdenes están listas!' : 'Todavía no hay órdenes. Agrega la primera abajo.') : 'Ninguna orden marcada como lista todavía.'}</div></div>` + quitadasHTML();
     return;
   }
   $('lista').innerHTML = '<div class="list">' + vis.map(o=>{
@@ -271,7 +286,7 @@ function render(){
       <div class="nm"><b>${esc(o.c)}</b><small>${o.k ? '<span class="tk">#' + esc(o.k) + '</span> · ' : ''}${o.f ? esc(fmtF(o)) + ' · ' : ''}${o.l ? '<i>Lista ' + esc(hora) + '</i>' : 'Pendiente'}</small><span class="ops"><button class="edt" data-edit="${esc(o.id)}">Editar</button><button class="del${pide === o.id ? ' ask' : ''}" data-del="${esc(o.id)}">${pide === o.id ? '¿Quitar? toca otra vez' : 'Quitar'}</button></span></div>
       <div class="qty"><b>${o.n}</b><small>${o.n === 1 ? 'orden' : 'órdenes'} · ${money(o.n * PRECIO)}</small></div>
     </div></div>`;
-  }).join('') + '</div>';
+  }).join('') + '</div>' + quitadasHTML();
 }
 $('lista').addEventListener('click', e=>{
   const b = e.target.closest('.sw .prow');
@@ -297,6 +312,8 @@ $('lista').addEventListener('click', e=>{
     else render();
     return;
   }
+  const rs = e.target.closest('[data-rest]');
+  if (rs){ const id = rs.dataset.rest, r = K[id] || BASE[id]; cambiar(id, { x: 0 }); toast((r ? r.c : 'La orden') + ' regresó a la lista'); return; }
   const d = e.target.closest('.del');
   if (d){
     const id = d.dataset.del;
